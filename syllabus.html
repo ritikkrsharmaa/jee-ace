@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Subjects & Chapters{% endblock %}
+{% block page_title %}Syllabus Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Subjects &amp; Chapters</h1>
+    <p>Update the Class 11 syllabus anytime — add new chapters, rename topics, or hide unused sections.</p>
+  </div>
+</div>
+
+<div class="grid-2 mb-4">
+  <form method="post" action="{{ url_for('admin.chapter_create') }}" class="card stack-sm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <h2 class="section-title">Add New Chapter</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="newChSubject">Subject</label>
+        <select id="newChSubject" name="subject_id" class="form-control" required>
+          {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="newChName">Chapter Name</label>
+        <input id="newChName" type="text" name="name" class="form-control" placeholder="e.g. Electrostatics (Preview)" required />
+      </div>
+    </div>
+    <div><button type="submit" class="btn btn-primary btn-sm"><i data-lucide="plus"></i><span>Add Chapter</span></button></div>
+  </form>
+
+  <form method="post" action="{{ url_for('admin.subject_create') }}" class="card stack-sm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <h2 class="section-title">Add New Subject</h2>
+    <div class="form-row-3">
+      <div class="form-group">
+        <label class="form-label" for="newSName">Name</label>
+        <input id="newSName" type="text" name="name" class="form-control" placeholder="e.g. Aptitude" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="newSCode">Code</label>
+        <input id="newSCode" type="text" name="code" class="form-control mono" maxlength="6" placeholder="APT" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="newSColor">Accent</label>
+        <input id="newSColor" type="color" name="accent_color" class="form-control" value="#7c5cff" style="height:40px;padding:4px;" />
+      </div>
+    </div>
+    <div><button type="submit" class="btn btn-secondary btn-sm"><i data-lucide="plus"></i><span>Add Subject</span></button></div>
+  </form>
+</div>
+
+<div class="stack-lg">
+  {% for s in subjects %}
+  <section class="card">
+    <div class="card-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="subject-pill-dot" style="background:{{ s.accent_color }};width:11px;height:11px;"></span>
+        <h2 class="section-title">{{ s.name }} ({{ s.code }})</h2>
+      </div>
+      <span class="badge badge-neutral">{{ s.chapter_count }} chapters · {{ s.question_count }} questions</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>#</th><th>Chapter Name</th><th>Questions</th><th>Active</th><th style="text-align:right;">Save / Delete</th></tr>
+        </thead>
+        <tbody>
+          {% for ch in s.chapters %}
+          <tr>
+            <td class="mono" style="color:var(--text-muted);width:48px;">{{ loop.index }}</td>
+            <td>
+              <form id="editChForm-{{ ch.id }}" method="post" action="{{ url_for('admin.chapter_edit', chapter_id=ch.id) }}" style="display:flex;align-items:center;gap:10px;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="text" name="name" value="{{ ch.name }}" class="form-control" style="padding:7px 10px;font-size:13px;" required />
+              </form>
+            </td>
+            <td class="mono">{{ ch.question_count }}</td>
+            <td>
+              <input form="editChForm-{{ ch.id }}" type="checkbox" name="is_active" value="1" {% if ch.is_active %}checked{% endif %} style="accent-color:var(--accent-primary);width:16px;height:16px;" />
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button form="editChForm-{{ ch.id }}" type="submit" class="btn btn-secondary btn-sm">Update</button>
+              <form method="post" action="{{ url_for('admin.chapter_delete', chapter_id=ch.id) }}" style="display:inline;" data-confirm-title="Delete Chapter?" data-confirm-message="Delete '{{ ch.name }}' from the syllabus? Chapters with questions cannot be deleted.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

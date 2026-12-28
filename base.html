@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>{% block title %}JEE Ace{% endblock %} · Personal JEE Prep</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <a href="{{ url_for('admin.dashboard' if g.user and g.user.role == 'admin' else 'student.dashboard') }}" class="sidebar-brand">
+        <span class="brand-mark">JA</span>
+        <span class="brand-text">
+          <strong>JEE Ace</strong>
+          <span>{% if g.user and g.user.role == 'admin' %}Admin Studio{% else %}Class 11 Prep{% endif %}</span>
+        </span>
+      </a>
+
+      <nav class="sidebar-nav">
+        {% if g.user and g.user.role == 'admin' %}
+          <div>
+            <div class="nav-group-label">Administration</div>
+            <div class="nav-list">
+              <a href="{{ url_for('admin.dashboard') }}" class="nav-item {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+                <i data-lucide="layout-dashboard"></i><span>Overview</span>
+              </a>
+              <a href="{{ url_for('admin.questions_list') }}" class="nav-item {% if request.endpoint in ('admin.questions_list', 'admin.question_create', 'admin.question_edit') %}active{% endif %}">
+                <i data-lucide="database"></i><span>Question Bank</span>
+              </a>
+              <a href="{{ url_for('admin.syllabus') }}" class="nav-item {% if request.endpoint == 'admin.syllabus' %}active{% endif %}">
+                <i data-lucide="book-open-check"></i><span>Subjects & Chapters</span>
+              </a>
+              <a href="{{ url_for('admin.tests_manage') }}" class="nav-item {% if request.endpoint == 'admin.tests_manage' %}active{% endif %}">
+                <i data-lucide="clipboard-list"></i><span>Mock Tests</span>
+              </a>
+              <a href="{{ url_for('admin.students_view') }}" class="nav-item {% if request.endpoint == 'admin.students_view' %}active{% endif %}">
+                <i data-lucide="users"></i><span>Student Progress</span>
+              </a>
+            </div>
+          </div>
+          <div>
+            <div class="nav-group-label">Quick Actions</div>
+            <div class="nav-list">
+              <a href="{{ url_for('admin.question_create') }}" class="nav-item">
+                <i data-lucide="plus-circle"></i><span>Add Question</span>
+              </a>
+            </div>
+          </div>
+        {% else %}
+          <div>
+            <div class="nav-group-label">Study Hub</div>
+            <div class="nav-list">
+              <a href="{{ url_for('student.dashboard') }}" class="nav-item {% if request.endpoint == 'student.dashboard' %}active{% endif %}">
+                <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+              </a>
+              <a href="{{ url_for('student.subjects') }}" class="nav-item {% if request.endpoint == 'student.subjects' %}active{% endif %}">
+                <i data-lucide="layers"></i><span>Subjects & Chapters</span>
+              </a>
+              <a href="{{ url_for('practice.practice_home', browse=1) }}" class="nav-item {% if request.endpoint == 'practice.practice_home' %}active{% endif %}">
+                <i data-lucide="target"></i><span>Practice Engine</span>
+              </a>
+              <a href="{{ url_for('tests.tests_hub') }}" class="nav-item {% if request.endpoint in ('tests.tests_hub', 'tests.test_result') %}active{% endif %}">
+                <i data-lucide="timer"></i><span>Mock Tests</span>
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <div class="nav-group-label">Review & Insights</div>
+            <div class="nav-list">
+              <a href="{{ url_for('analytics.analytics_page') }}" class="nav-item {% if request.endpoint == 'analytics.analytics_page' %}active{% endif %}">
+                <i data-lucide="line-chart"></i><span>Analytics</span>
+              </a>
+              <a href="{{ url_for('student.mistakes') }}" class="nav-item {% if request.endpoint == 'student.mistakes' %}active{% endif %}">
+                <i data-lucide="book-x"></i><span>Mistake Notebook</span>
+              </a>
+              <a href="{{ url_for('student.bookmarks') }}" class="nav-item {% if request.endpoint == 'student.bookmarks' %}active{% endif %}">
+                <i data-lucide="bookmark"></i><span>Bookmarks</span>
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <div class="nav-group-label">Quick Subjects</div>
+            <div class="nav-list">
+              <a href="{{ url_for('student.subjects', subject='physics') }}" class="nav-item">
+                <span class="subject-pill-dot" style="background: var(--physics)"></span><span>Physics</span>
+              </a>
+              <a href="{{ url_for('student.subjects', subject='chemistry') }}" class="nav-item">
+                <span class="subject-pill-dot" style="background: var(--chemistry)"></span><span>Chemistry</span>
+              </a>
+              <a href="{{ url_for('student.subjects', subject='mathematics') }}" class="nav-item">
+                <span class="subject-pill-dot" style="background: var(--maths)"></span><span>Mathematics</span>
+              </a>
+            </div>
+          </div>
+        {% endif %}
+      </nav>
+
+      {% if g.user %}
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <span class="user-avatar">{{ g.user.name[0]|upper }}</span>
+          <div class="user-meta">
+            <strong>{{ g.user.name }}</strong>
+            <span>{% if g.user.role == 'admin' %}Administrator{% else %}{{ g.user.class_level }} · JEE {{ g.user.target_year }}{% endif %}</span>
+          </div>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="logout-btn" title="Sign out" aria-label="Sign out">
+              <i data-lucide="log-out"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation">
+            <i data-lucide="menu"></i>
+          </button>
+          <span class="topbar-title">{% block page_title %}JEE Ace{% endblock %}</span>
+        </div>
+        <div class="topbar-right">
+          {% block topbar_actions %}{% endblock %}
+          {% if g.user %}
+            <span class="role-pill {{ g.user.role }}">{{ g.user.role|title }}</span>
+          {% endif %}
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, msg in messages %}
+                <div class="alert alert-{{ category }}">
+                  <i data-lucide="{% if category == 'success' %}check-circle-2{% elif category == 'error' %}alert-circle{% elif category == 'warning' %}alert-triangle{% else %}info{% endif %}" style="width:18px;height:18px;flex-shrink:0;"></i>
+                  <span>{{ msg }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Reusable Confirm Modal -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal-card">
+      <h3 id="confirmModalTitle">Confirm Action</h3>
+      <p id="confirmModalMessage">Are you sure you want to proceed?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="confirmModalCancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmModalOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

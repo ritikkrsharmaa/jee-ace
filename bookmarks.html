@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Bookmarks{% endblock %}
+{% block page_title %}Bookmarks{% endblock %}
+
+{% block topbar_actions %}
+  {% if bookmarks %}
+    <a href="{{ url_for('practice.practice_home', source='bookmarks', mode='practice') }}" class="btn btn-primary btn-sm">
+      <i data-lucide="play"></i><span>Practice Bookmarks</span>
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Bookmarked Questions</h1>
+    <p>Quickly revisit tricky concepts and practice your saved questions anytime.</p>
+  </div>
+</div>
+
+<form method="get" action="{{ url_for('student.bookmarks') }}" class="card filter-bar mb-3">
+  <div class="form-group">
+    <label class="form-label" for="bSubject">Subject</label>
+    <select id="bSubject" name="subject_id" class="form-control">
+      <option value="">All Subjects</option>
+      {% for s in subjects %}
+        <option value="{{ s.id }}" {% if selected_subject_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label class="form-label" for="bDiff">Difficulty</label>
+    <select id="bDiff" name="difficulty" class="form-control">
+      <option value="">All Difficulties</option>
+      <option value="Easy" {% if selected_difficulty == 'Easy' %}selected{% endif %}>Easy</option>
+      <option value="Medium" {% if selected_difficulty == 'Medium' %}selected{% endif %}>Medium</option>
+      <option value="Hard" {% if selected_difficulty == 'Hard' %}selected{% endif %}>Hard</option>
+    </select>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('student.bookmarks') }}" class="btn btn-secondary">Reset</a>
+  </div>
+</form>
+
+{% if not bookmarks %}
+  <div class="card empty-state" style="padding:52px 20px;">
+    <span class="empty-icon"><i data-lucide="bookmark"></i></span>
+    <h3>No bookmarked questions yet</h3>
+    <p>Click the bookmark button on any tricky question during practice or a mock test to save it here.</p>
+    <a href="{{ url_for('practice.practice_home', browse=1) }}" class="btn btn-primary btn-sm mt-1">Start Practising</a>
+  </div>
+{% else %}
+  <div class="stack-md">
+    {% for bm in bookmarks %}
+    <article class="card bookmark-card" data-question-id="{{ bm.question_id }}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-neutral"><span class="subject-pill-dot" style="background:{{ bm.subject_color }};"></span>{{ bm.subject_name }}</span>
+          <span class="badge badge-neutral">{{ bm.chapter_name }}</span>
+          <span class="badge {% if bm.difficulty == 'Easy' %}badge-easy{% elif bm.difficulty == 'Medium' %}badge-medium{% else %}badge-hard{% endif %}">{{ bm.difficulty }}</span>
+          <span class="badge badge-purple">{{ 'Single MCQ' if bm.question_type == 'single_mcq' else ('Multi MCQ' if bm.question_type == 'multi_mcq' else 'Numerical') }}</span>
+          {% if bm.is_sample %}<span class="badge badge-sample">Sample</span>{% endif %}
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a href="{{ url_for('practice.practice_home', question_id=bm.question_id, mode='practice') }}" class="btn btn-primary btn-sm">
+            <i data-lucide="play"></i><span>Practice</span>
+          </a>
+          <button type="button" class="btn btn-danger btn-sm remove-bm-btn" data-question-id="{{ bm.question_id }}">
+            <i data-lucide="bookmark-minus"></i><span>Remove</span>
+          </button>
+        </div>
+      </div>
+      <p style="margin:0;font-size:14.75px;line-height:1.6;white-space:pre-wrap;">{{ bm.statement }}</p>
+    </article>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll(".remove-bm-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const qId = btn.dataset.questionId;
+      const res = await JeeAce.api(`/api/bookmarks/${qId}`, { method: "POST" });
+      if (res.ok && !res.bookmarked) {
+        const card = btn.closest(".bookmark-card");
+        card.remove();
+        JeeAce.toast("Bookmark removed.", "info");
+        if (!document.querySelector(".bookmark-card")) {
+          window.location.reload();
+        }
+      } else {
+        JeeAce.toast(res.error || "Could not remove bookmark.", "error");
+      }
+    });
+  });
+</script>
+{% endblock %}

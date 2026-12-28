@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Subjects & Chapters{% endblock %}
+{% block page_title %}Subjects & Chapters{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Class 11 JEE Syllabus</h1>
+    <p>Choose a subject and chapter to launch instant Practice Mode or hidden-answer Test Mode.</p>
+  </div>
+  <a href="{{ url_for('tests.tests_hub') }}#custom-builder" class="btn btn-secondary">
+    <i data-lucide="sliders-horizontal"></i><span>Build Custom Test</span>
+  </a>
+</div>
+
+<div class="subject-tabs mb-3" id="subjectTabs">
+  <button type="button" class="subject-tab {% if not selected_slug %}active{% endif %}" data-filter="all">All Subjects</button>
+  {% for s in subjects %}
+    <button type="button" class="subject-tab {% if selected_slug == s.slug %}active{% endif %}" data-filter="{{ s.slug }}">
+      <span class="subject-pill-dot" style="background: {{ s.accent_color }};"></span>
+      {{ s.name }} ({{ s.chapter_count }})
+    </button>
+  {% endfor %}
+</div>
+
+<div class="stack-lg">
+  {% for s in subjects %}
+  <section class="subject-section" data-subject="{{ s.slug }}" {% if selected_slug and selected_slug != s.slug %}style="display:none;"{% endif %}>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="subject-pill-dot" style="background: {{ s.accent_color }}; width:12px; height:12px;"></span>
+        <div>
+          <h2 style="margin:0;font-size:19px;">{{ s.name }}</h2>
+          <p style="margin:2px 0 0;font-size:13px;color:var(--text-secondary);">{{ s.description }}</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="badge badge-neutral">{{ s.question_count }} questions</span>
+        <a href="{{ url_for('practice.practice_home', subject_id=s.id, mode='practice', start=1) }}" class="btn btn-primary btn-sm">Practice All {{ s.code }}</a>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      {% for ch in s.chapters %}
+      <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+          <div>
+            <span class="mono" style="font-size:11px;color:var(--text-muted);">CH {{ "%02d"|format(loop.index) }}</span>
+            <h3 style="margin:2px 0 0;font-size:14.5px;font-weight:600;line-height:1.35;">{{ ch.name }}</h3>
+          </div>
+          <span class="badge {% if ch.question_count > 0 %}badge-purple{% else %}badge-neutral{% endif %} mono">
+            {{ ch.question_count }} Q
+          </span>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-secondary);">
+          <span>Attempted: {{ ch.student_attempted }}</span>
+          <span class="mono">{% if ch.student_attempted > 0 %}{{ ch.student_accuracy }}% acc{% else %}Not started{% endif %}</span>
+        </div>
+        <div class="progress-track" style="height:6px;">
+          <div class="progress-fill" style="width: {{ ch.student_accuracy }}%; background: {{ s.accent_color }};"></div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:auto;">
+          {% if ch.question_count > 0 %}
+            <a href="{{ url_for('practice.practice_home', subject_id=s.id, chapter_id=ch.id, mode='practice') }}" class="btn btn-primary btn-sm" style="flex:1;">Practice</a>
+            <a href="{{ url_for('practice.practice_home', subject_id=s.id, chapter_id=ch.id, mode='test_mode') }}" class="btn btn-secondary btn-sm" style="flex:1;">Test Mode</a>
+          {% else %}
+            <span style="font-size:12px;color:var(--text-muted);padding:6px 0;">No questions added yet</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll("#subjectTabs .subject-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const filter = tab.dataset.filter;
+      document.querySelectorAll("#subjectTabs .subject-tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      document.querySelectorAll(".subject-section").forEach((sec) => {
+        sec.style.display = (filter === "all" || sec.dataset.subject === filter) ? "" : "none";
+      });
+    });
+  });
+</script>
+{% endblock %}

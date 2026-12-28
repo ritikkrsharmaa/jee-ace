@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>{% if mode == 'admin' %}Admin Sign In{% else %}Student Sign In{% endif %} · JEE Ace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+<body>
+  <div class="auth-page">
+    <section class="auth-showcase">
+      <div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span class="brand-mark" style="width: 40px; height: 40px; font-size: 16px;">JA</span>
+          <div class="brand-text">
+            <strong style="font-size: 20px;">JEE Ace</strong>
+            <span style="font-size: 12px;">Personal Class 11 Preparation Platform</span>
+          </div>
+        </div>
+
+        <h1>Structured JEE practice, smart mock tests, real analytics.</h1>
+        <p>Built for focused daily preparation across Physics, Chemistry, and Mathematics — with zero clutter and real SQLite progress tracking.</p>
+
+        <div class="feature-list">
+          <div class="feature-item">
+            <i data-lucide="target"></i>
+            <div>
+              <strong>Complete Class 11 Syllabus</strong>
+              <span>38 organized chapters across PCM with Single MCQ, Multiple MCQ, and Numerical questions.</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <i data-lucide="timer"></i>
+            <div>
+              <strong>Computer-Based Mock Tests</strong>
+              <span>Timed CBT interface with question palette, review marking, auto-save, and server-side evaluation.</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <i data-lucide="book-x"></i>
+            <div>
+              <strong>Automatic Mistake Notebook</strong>
+              <span>Every wrong answer is captured for revision notes, retry drills, and weak-topic tracking.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size: 12px; color: var(--text-muted);">
+        JEE Ace includes original sample questions clearly labelled for replacement with a verified question bank.
+      </div>
+    </section>
+
+    <section class="auth-form-side">
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <a href="{{ url_for('auth.login') }}" class="auth-tab {% if mode != 'admin' %}active{% endif %}">Student Login</a>
+          <a href="{{ url_for('auth.admin_login') }}" class="auth-tab {% if mode == 'admin' %}active{% endif %}">Admin Login</a>
+        </div>
+
+        <h2 style="margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em;">
+          {% if mode == 'admin' %}Administrator Console{% else %}Welcome back{% endif %}
+        </h2>
+        <p style="margin: 0 0 22px; color: var(--text-secondary); font-size: 13.5px;">
+          {% if mode == 'admin' %}Sign in to manage questions, syllabus chapters, mock tests, and student progress.{% else %}Sign in to continue your JEE preparation streak.{% endif %}
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, msg in messages %}
+                <div class="alert alert-{{ category }}"><span>{{ msg }}</span></div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('auth.admin_login' if mode == 'admin' else 'auth.login') }}" class="stack-md">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="next" value="{{ request.args.get('next', '') }}" />
+
+          <div class="form-group">
+            <label class="form-label" for="identifier">Email or Username</label>
+            <input type="text" id="identifier" name="identifier" class="form-control" value="{{ identifier }}" placeholder="{% if mode == 'admin' %}admin@jeeace.local{% else %}student@jeeace.local{% endif %}" required autofocus />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">
+            <i data-lucide="log-in"></i>
+            <span>{% if mode == 'admin' %}Sign in to Admin Panel{% else %}Sign in to Dashboard{% endif %}</span>
+          </button>
+        </form>
+
+        {% if mode != 'admin' %}
+          <p style="text-align: center; font-size: 13px; color: var(--text-secondary); margin: 18px 0 0;">
+            New to JEE Ace? <a href="{{ url_for('auth.register') }}" style="color: #c4b5fd; font-weight: 600;">Create a student account</a>
+          </p>
+        {% endif %}
+
+        <div class="demo-box">
+          <strong style="color: #93c5fd; display: block; margin-bottom: 4px;">Demo Credentials</strong>
+          {% if mode == 'admin' %}
+            <div>Email: <code>admin@jeeace.local</code></div>
+            <div>Password: <code>Admin@123</code></div>
+          {% else %}
+            <div>Email: <code>student@jeeace.local</code></div>
+            <div>Password: <code>Student@123</code></div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>

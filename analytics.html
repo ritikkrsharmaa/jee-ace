@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Performance Analytics{% endblock %}
+{% block page_title %}Performance Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Performance Analytics</h1>
+    <p>All graphs and metrics are calculated dynamically from your SQLite practice and mock test records.</p>
+  </div>
+  <a href="{{ url_for('practice.practice_home', browse=1) }}" class="btn btn-primary btn-sm">
+    <i data-lucide="play"></i><span>Practice Now</span>
+  </a>
+</div>
+
+{% if analytics.attempted == 0 %}
+  <div class="card empty-state" style="padding:56px 24px;">
+    <span class="empty-icon" style="width:58px;height:58px;"><i data-lucide="line-chart" style="width:26px;height:26px;"></i></span>
+    <h3>Your analytics workspace is ready</h3>
+    <p>Attempt questions in Practice Mode or finish a Mock Test to unlock subject comparisons, score history trends, difficulty breakdown, and chapter mastery insights.</p>
+    <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;justify-content:center;">
+      <a href="{{ url_for('student.subjects') }}" class="btn btn-primary">Start Practising</a>
+      <a href="{{ url_for('tests.tests_hub') }}" class="btn btn-secondary">Take a Mock Test</a>
+    </div>
+  </div>
+{% else %}
+  <div class="grid-4 mb-3">
+    <div class="card stat-card">
+      <div class="stat-top"><span class="stat-label">Total Attempted</span><span class="stat-icon blue"><i data-lucide="check-square" style="width:17px;height:17px;"></i></span></div>
+      <div class="stat-value">{{ analytics.attempted }}</div>
+      <div class="stat-foot">{{ analytics.correct }} correct · {{ analytics.incorrect }} wrong</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-top"><span class="stat-label">Overall Accuracy</span><span class="stat-icon green"><i data-lucide="target" style="width:17px;height:17px;"></i></span></div>
+      <div class="stat-value">{{ analytics.accuracy }}%</div>
+      <div class="stat-foot">All evaluated responses</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-top"><span class="stat-label">Tests Completed</span><span class="stat-icon"><i data-lucide="timer" style="width:17px;height:17px;"></i></span></div>
+      <div class="stat-value">{{ analytics.score_history|length }}</div>
+      <div class="stat-foot">Mock &amp; test mode sessions</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-top"><span class="stat-label">Open Mistakes</span><span class="stat-icon red"><i data-lucide="book-x" style="width:17px;height:17px;"></i></span></div>
+      <div class="stat-value">{{ analytics.mistakes_unrevised }}</div>
+      <div class="stat-foot">{{ analytics.mistakes_total }} total logged</div>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-3">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="section-title">Subject Comparison</h2>
+          <p class="section-subtitle">Accuracy (%) across Physics, Chemistry &amp; Mathematics</p>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="subjectCompareChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="section-title">Difficulty Accuracy</h2>
+          <p class="section-subtitle">How you perform on Easy, Medium &amp; Hard questions</p>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="difficultyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-3">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="section-title">Weekly Activity</h2>
+          <p class="section-subtitle">Daily volume and correct answers over the past 7 days</p>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="weeklyChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="section-title">Mock Test Score History</h2>
+          <p class="section-subtitle">Percentage score trend across submitted tests</p>
+        </div>
+      </div>
+      {% if not analytics.score_history %}
+        <div class="empty-state" style="padding:56px 16px;">
+          <span class="empty-icon"><i data-lucide="trending-up"></i></span>
+          <h3>No mock tests submitted yet</h3>
+          <p>Complete a mock test to plot your score trend over time.</p>
+        </div>
+      {% else %}
+        <div class="chart-box">
+          <canvas id="scoreHistoryChart"></canvas>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="section-title">Chapter Mastery Breakdown</h2>
+        <p class="section-subtitle">Sorted from weakest to strongest so you know what to revise next</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Chapter</th>
+            <th>Subject</th>
+            <th>Attempted</th>
+            <th>Correct / Wrong</th>
+            <th>Accuracy</th>
+            <th>Progress</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in analytics.chapter_breakdown %}
+          <tr>
+            <td style="font-weight:600;">{{ c.chapter_name }}</td>
+            <td><span class="badge badge-neutral"><span class="subject-pill-dot" style="background:{{ c.subject_color }};"></span>{{ c.subject_name }}</span></td>
+            <td class="mono">{{ c.attempted }}</td>
+            <td class="mono"><span style="color:#4ade80;">{{ c.correct }}</span> / <span style="color:#f87171;">{{ c.incorrect }}</span></td>
+            <td class="mono">{{ c.accuracy }}%</td>
+            <td style="width:160px;">
+              <div class="progress-track" style="height:7px;">
+                <div class="progress-fill {% if c.accuracy >= 70 %}success{% elif c.accuracy >= 45 %}warning{% else %}danger{% endif %}" style="width:{{ c.accuracy }}%;"></div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if analytics.attempted > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  window.addEventListener("DOMContentLoaded", () => {
+    renderSubjectAccuracyChart("subjectCompareChart", {{ analytics.subject_performance | tojson }});
+    renderDifficultyChart("difficultyChart", {{ analytics.difficulty_stats | tojson }});
+    renderWeeklyActivityChart("weeklyChart", {{ analytics.weekly_activity | tojson }});
+    {% if analytics.score_history %}
+      renderScoreHistoryChart("scoreHistoryChart", {{ analytics.score_history | tojson }});
+    {% endif %}
+  });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Question Bank{% endblock %}
+{% block page_title %}Manage Question Bank{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('admin.question_create') }}" class="btn btn-primary btn-sm">
+    <i data-lucide="plus"></i><span>Add Question</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Question Bank ({{ questions|length }})</h1>
+    <p>Create, edit, filter, or delete questions across single MCQ, multiple MCQ, and numerical formats.</p>
+  </div>
+</div>
+
+<form method="get" action="{{ url_for('admin.questions_list') }}" class="card filter-bar mb-3">
+  <div class="form-group">
+    <label class="form-label" for="fSubject">Subject</label>
+    <select id="fSubject" name="subject_id" class="form-control">
+      <option value="">All Subjects</option>
+      {% for s in subjects %}
+        <option value="{{ s.id }}" {% if filters.subject_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label class="form-label" for="fType">Type</label>
+    <select id="fType" name="q_type" class="form-control">
+      <option value="">All Types</option>
+      <option value="single_mcq" {% if filters.q_type == 'single_mcq' %}selected{% endif %}>Single MCQ</option>
+      <option value="multi_mcq" {% if filters.q_type == 'multi_mcq' %}selected{% endif %}>Multi MCQ</option>
+      <option value="numerical" {% if filters.q_type == 'numerical' %}selected{% endif %}>Numerical</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label class="form-label" for="fDiff">Difficulty</label>
+    <select id="fDiff" name="difficulty" class="form-control">
+      <option value="">All</option>
+      <option value="Easy" {% if filters.difficulty == 'Easy' %}selected{% endif %}>Easy</option>
+      <option value="Medium" {% if filters.difficulty == 'Medium' %}selected{% endif %}>Medium</option>
+      <option value="Hard" {% if filters.difficulty == 'Hard' %}selected{% endif %}>Hard</option>
+    </select>
+  </div>
+  <div class="form-group" style="flex:1.4;">
+    <label class="form-label" for="fSearch">Search</label>
+    <input id="fSearch" type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Keyword or chapter…" />
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('admin.questions_list') }}" class="btn btn-secondary">Reset</a>
+  </div>
+</form>
+
+<div class="card">
+  {% if not questions %}
+    <div class="empty-state">
+      <span class="empty-icon"><i data-lucide="database"></i></span>
+      <h3>No matching questions</h3>
+      <p>Adjust your filters or add a new question to the bank.</p>
+    </div>
+  {% else %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Statement</th>
+            <th>Chapter</th>
+            <th>Type</th>
+            <th>Difficulty</th>
+            <th>Marks</th>
+            <th>Answer</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for q in questions %}
+          <tr>
+            <td class="mono" style="color:var(--text-muted);">#{{ q.id }}</td>
+            <td style="max-width:300px;">
+              <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;">{{ q.statement }}</div>
+              <div style="display:flex;gap:5px;margin-top:3px;">
+                {% if q.is_sample %}<span class="badge badge-sample" style="font-size:10px;padding:1px 6px;">Sample</span>{% endif %}
+                {% if q.image_filename %}<span class="badge badge-neutral" style="font-size:10px;padding:1px 6px;">Image</span>{% endif %}
+              </div>
+            </td>
+            <td>
+              <div style="font-size:13px;font-weight:500;">{{ q.chapter_name }}</div>
+              <div style="font-size:11.5px;color:{{ q.subject_color }};">{{ q.subject_name }}</div>
+            </td>
+            <td><span class="badge badge-neutral">{{ 'Single' if q.question_type == 'single_mcq' else ('Multi' if q.question_type == 'multi_mcq' else 'Numerical') }}</span></td>
+            <td><span class="badge {% if q.difficulty == 'Easy' %}badge-easy{% elif q.difficulty == 'Medium' %}badge-medium{% else %}badge-hard{% endif %}">{{ q.difficulty }}</span></td>
+            <td class="mono" style="font-size:12.5px;">+{{ q.marks|clean_num }} / -{{ q.negative_marks|clean_num }}</td>
+            <td class="mono" style="color:#4ade80;font-weight:600;">{{ q.correct_answer }}</td>
+            <td style="text-align:right;white-space:nowrap;">
+              <a href="{{ url_for('admin.question_edit', question_id=q.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+              <form method="post" action="{{ url_for('admin.question_delete', question_id=q.id) }}" style="display:inline;" data-confirm-title="Delete Question #{{ q.id }}?" data-confirm-message="This permanently removes the question and any linked test/attempt entries.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Manage Mock Tests{% endblock %}
+{% block page_title %}Manage Mock Tests{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Mock Tests Manager</h1>
+    <p>Assemble preset mock tests from your question bank, set durations, and control visibility for students.</p>
+  </div>
+</div>
+
+<!-- Existing Tests -->
+<div class="card mb-4">
+  <div class="card-header">
+    <h2 class="section-title">Preset Mock Tests ({{ tests|length }})</h2>
+  </div>
+  {% if not tests %}
+    <div class="empty-state"><p>No preset mock tests created yet.</p></div>
+  {% else %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Title</th><th>Subject</th><th>Questions</th><th>Marks</th><th>Duration</th><th>Attempts</th><th>Status</th><th style="text-align:right;">Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for t in tests %}
+          <tr>
+            <td style="font-weight:600;">{{ t.title }}</td>
+            <td>{{ t.subject_name or 'PCM Combined' }}</td>
+            <td class="mono">{{ t.question_count }}</td>
+            <td class="mono">{{ t.total_marks|clean_num }}</td>
+            <td class="mono">{{ t.duration_minutes }} min</td>
+            <td class="mono">{{ t.attempt_count }}</td>
+            <td><span class="badge {% if t.is_published %}badge-easy{% else %}badge-neutral{% endif %}">{{ 'Published' if t.is_published else 'Draft' }}</span></td>
+            <td style="text-align:right;white-space:nowrap;">
+              <form method="post" action="{{ url_for('admin.test_toggle_publish', test_id=t.id) }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-secondary btn-sm">{{ 'Hide' if t.is_published else 'Publish' }}</button>
+              </form>
+              <form method="post" action="{{ url_for('admin.test_delete', test_id=t.id) }}" style="display:inline;" data-confirm-title="Delete Mock Test?" data-confirm-message="Delete '{{ t.title }}'? Existing attempt records will stay preserved as historical snapshots.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Create Preset Mock Test -->
+<form method="post" action="{{ url_for('admin.test_create') }}" class="card stack-md">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+  <h2 class="section-title">Create New Preset Mock Test</h2>
+
+  <div class="form-row-3">
+    <div class="form-group">
+      <label class="form-label" for="mtTitle">Title *</label>
+      <input id="mtTitle" type="text" name="title" class="form-control" placeholder="e.g. Monthly PCM Test #2" required />
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="mtSubject">Subject Scope</label>
+      <select id="mtSubject" name="subject_id" class="form-control">
+        <option value="">PCM Combined</option>
+        {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="mtDuration">Duration (minutes) *</label>
+      <input id="mtDuration" type="number" name="duration_minutes" min="5" max="240" value="30" class="form-control mono" required />
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="mtDesc">Description</label>
+    <input id="mtDesc" type="text" name="description" class="form-control" placeholder="Short summary of syllabus covered…" />
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Select Questions * <span id="selectedQCounter" class="badge badge-purple mono" style="margin-left:6px;">0 selected</span></label>
+    <div style="max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;background:var(--bg-input);padding:8px;" class="stack-sm">
+      {% for q in questions %}
+      <label class="check-chip" style="align-items:flex-start;">
+        <input type="checkbox" name="question_ids" value="{{ q.id }}" class="mt-q-check" style="margin-top:3px;" />
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13px;font-weight:500;">{{ q.statement[:110] }}{% if q.statement|length > 110 %}…{% endif %}</div>
+          <div style="font-size:11.5px;color:var(--text-muted);">{{ q.subject_name }} · {{ q.chapter_name }} · {{ q.difficulty }} · +{{ q.marks|clean_num }}/−{{ q.negative_marks|clean_num }}</div>
+        </div>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+    <input type="checkbox" name="is_published" value="1" checked style="accent-color:var(--accent-primary);" />
+    <span>Publish immediately for students</span>
+  </label>
+
+  <div>
+    <button type="submit" class="btn btn-primary btn-lg"><i data-lucide="plus-circle"></i><span>Create Mock Test</span></button>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const checks = document.querySelectorAll(".mt-q-check");
+  const counter = document.getElementById("selectedQCounter");
+  function updateCount() {
+    const n = document.querySelectorAll(".mt-q-check:checked").length;
+    counter.textContent = `${n} selected`;
+  }
+  checks.forEach(c => c.addEventListener("change", updateCount));
+</script>
+{% endblock %}

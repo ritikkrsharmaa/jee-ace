@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Mistake Notebook{% endblock %}
+{% block page_title %}Mistake Notebook{% endblock %}
+
+{% block topbar_actions %}
+  {% if total_count > 0 %}
+    <a href="{{ url_for('practice.practice_home', source='mistakes', unrevised=1, mode='practice') }}" class="btn btn-primary btn-sm">
+      <i data-lucide="rotate-ccw"></i><span>Retry Mistakes</span>
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Mistake Notebook</h1>
+    <p>Every incorrectly answered question is saved once automatically — add personal notes, review explanations, and mark as revised.</p>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <span class="badge badge-hard mono">{{ total_count - revised_count }} unrevised</span>
+    <span class="badge badge-easy mono">{{ revised_count }} revised</span>
+  </div>
+</div>
+
+<!-- Filters -->
+<form method="get" action="{{ url_for('student.mistakes') }}" class="card filter-bar mb-3">
+  <div class="form-group">
+    <label class="form-label" for="mSubject">Subject</label>
+    <select id="mSubject" name="subject_id" class="form-control">
+      <option value="">All Subjects</option>
+      {% for s in subjects %}
+        <option value="{{ s.id }}" {% if selected_subject_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label class="form-label" for="mChapter">Chapter</label>
+    <select id="mChapter" name="chapter_id" class="form-control">
+      <option value="">All Chapters</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label class="form-label" for="mStatus">Status</label>
+    <select id="mStatus" name="status" class="form-control">
+      <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+      <option value="unrevised" {% if status_filter == 'unrevised' %}selected{% endif %}>Needs Revision</option>
+      <option value="revised" {% if status_filter == 'revised' %}selected{% endif %}>Revised</option>
+    </select>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('student.mistakes') }}" class="btn btn-secondary">Reset</a>
+  </div>
+</form>
+
+{% if not mistakes %}
+  <div class="card empty-state" style="padding:52px 20px;">
+    <span class="empty-icon"><i data-lucide="check-check"></i></span>
+    <h3>{% if total_count == 0 %}Your mistake notebook is spotless{% else %}No mistakes match these filters{% endif %}</h3>
+    <p>{% if total_count == 0 %}Whenever you answer a question incorrectly in Practice Mode or a Mock Test, it will automatically appear here for targeted revision.{% else %}Try clearing your subject, chapter, or status filter.{% endif %}</p>
+    <a href="{{ url_for('practice.practice_home', browse=1) }}" class="btn btn-primary btn-sm mt-1">Practice Questions</a>
+  </div>
+{% else %}
+  <div class="stack-md">
+    {% for m in mistakes %}
+    <article class="card mistake-card" data-question-id="{{ m.question_id }}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-neutral"><span class="subject-pill-dot" style="background:{{ m.subject_color }};"></span>{{ m.subject_name }}</span>
+          <span class="badge badge-neutral">{{ m.chapter_name }}</span>
+          <span class="badge {% if m.difficulty == 'Easy' %}badge-easy{% elif m.difficulty == 'Medium' %}badge-medium{% else %}badge-hard{% endif %}">{{ m.difficulty }}</span>
+          <span class="badge badge-hard mono">Missed {{ m.wrong_count }}×</span>
+          {% if m.is_sample %}<span class="badge badge-sample">Sample</span>{% endif %}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="{{ url_for('practice.practice_home', question_id=m.question_id, mode='practice') }}" class="btn btn-secondary btn-sm">
+            <i data-lucide="rotate-ccw"></i><span>Retry</span>
+          </a>
+          <button type="button" class="btn {% if m.is_revised %}btn-success{% else %}btn-secondary{% endif %} btn-sm toggle-revised-btn" data-question-id="{{ m.question_id }}" data-revised="{{ 1 if m.is_revised else 0 }}">
+            <i data-lucide="{% if m.is_revised %}check-circle-2{% else %}circle{% endif %}"></i>
+            <span>{{ 'Revised' if m.is_revised else 'Mark Revised' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <p style="margin:0 0 12px;font-size:15px;line-height:1.6;white-space:pre-wrap;">{{ m.statement }}</p>
+
+      {% if m.image_filename %}
+        <div class="question-image-box">
+          <img src="{{ url_for('static', filename='uploads/' ~ m.image_filename) }}" alt="Question figure" />
+        </div>
+      {% endif %}
+
+      <div style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin-bottom:12px;" class="mono">
+        <span>Your last wrong answer: <strong style="color:#f87171;">{{ m.last_wrong_answer or '—' }}</strong></span>
+        <span>Correct answer: <strong style="color:#4ade80;">{{ m.correct_answer }}</strong></span>
+      </div>
+
+      <details style="margin-bottom:14px;">
+        <summary style="cursor:pointer;color:#93c5fd;font-weight:600;font-size:13.5px;user-select:none;">View Correct Explanation</summary>
+        <div class="explanation-box is-correct" style="margin-top:10px;">
+          <div class="explanation-body">{{ m.explanation }}</div>
+        </div>
+      </details>
+
+      <div class="form-group">
+        <label class="form-label" for="note-{{ m.question_id }}">Personal Revision Note</label>
+        <div style="display:flex;gap:8px;align-items:flex-start;">
+          <textarea id="note-{{ m.question_id }}" class="form-control" style="min-height:58px;font-size:13px;" placeholder="Write why you missed this or the key formula to remember…">{{ m.note_text }}</textarea>
+          <button type="button" class="btn btn-primary btn-sm save-note-btn" data-question-id="{{ m.question_id }}" style="height:40px;">Save Note</button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const SUBJECTS_CATALOG = {{ subjects | tojson }};
+  const sSel = document.getElementById("mSubject");
+  const cSel = document.getElementById("mChapter");
+  const initCh = "{{ selected_chapter_id or '' }}";
+
+  function syncMistakeChapters() {
+    const sId = Number(sSel.value);
+    cSel.innerHTML = '<option value="">All Chapters</option>';
+    const list = sId
+      ? (SUBJECTS_CATALOG.find(s => s.id === sId)?.chapters || [])
+      : SUBJECTS_CATALOG.flatMap(s => s.chapters.map(c => ({ ...c, name: `${s.code}: ${c.name}` })));
+    list.forEach(ch => {
+      const opt = document.createElement("option");
+      opt.value = ch.id;
+      opt.textContent = ch.name;
+      if (String(ch.id) === initCh) opt.selected = true;
+      cSel.appendChild(opt);
+    });
+  }
+  sSel.addEventListener("change", syncMistakeChapters);
+  syncMistakeChapters();
+
+  document.querySelectorAll(".toggle-revised-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const qId = btn.dataset.questionId;
+      const isRev = btn.dataset.revised === "1";
+      const res = await JeeAce.api(`/api/mistakes/${qId}/revised`, {
+        method: "POST",
+        body: { is_revised: !isRev }
+      });
+      if (res.ok) {
+        btn.dataset.revised = res.is_revised ? "1" : "0";
+        btn.classList.toggle("btn-success", res.is_revised);
+        btn.classList.toggle("btn-secondary", !res.is_revised);
+        btn.innerHTML = res.is_revised
+          ? '<i data-lucide="check-circle-2"></i><span>Revised</span>'
+          : '<i data-lucide="circle"></i><span>Mark Revised</span>';
+        if (window.lucide) lucide.createIcons();
+        JeeAce.toast(res.is_revised ? "Marked as revised." : "Moved back to unrevised.", "success");
+      } else {
+        JeeAce.toast(res.error || "Could not update status.", "error");
+      }
+    });
+  });
+
+  document.querySelectorAll(".save-note-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const qId = btn.dataset.questionId;
+      const noteEl = document.getElementById(`note-${qId}`);
+      const res = await JeeAce.api(`/api/notes/${qId}`, {
+        method: "POST",
+        body: { note_text: noteEl.value }
+      });
+      if (res.ok) {
+        JeeAce.toast("Personal note saved!", "success");
+      } else {
+        JeeAce.toast(res.error || "Could not save note.", "error");
+      }
+    });
+  });
+</script>
+{% endblock %}

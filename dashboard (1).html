@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('practice.practice_home', browse=1) }}" class="btn btn-primary btn-sm">
+    <i data-lucide="play"></i><span>Start Practice</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome back, {{ g.user.name.split()[0] }}</h1>
+    <p>{{ g.user.class_level }} · JEE {{ g.user.target_year }} · Every metric below is pulled live from your saved practice &amp; mock test history.</p>
+  </div>
+  <form method="post" action="{{ url_for('student.update_daily_goal') }}" style="display:flex;align-items:center;gap:8px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <label for="dailyGoalInput" style="font-size:12.5px;color:var(--text-secondary);">Daily goal:</label>
+    <input id="dailyGoalInput" type="number" name="daily_goal" min="5" max="200" value="{{ daily_goal }}" class="form-control mono" style="width:74px;padding:6px 10px;font-size:13px;" />
+    <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+  </form>
+</div>
+
+<!-- Top KPI Cards -->
+<div class="grid-4 mb-3">
+  <div class="card stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Today's Practice</span>
+      <span class="stat-icon"><i data-lucide="flame" style="width:17px;height:17px;"></i></span>
+    </div>
+    <div class="stat-value">{{ overview.today.attempted }}<span style="font-size:15px;color:var(--text-muted);font-weight:500;"> / {{ daily_goal }}</span></div>
+    <div class="progress-track">
+      <div class="progress-fill" style="width: {{ daily_pct }}%;"></div>
+    </div>
+    <div class="stat-foot">{{ daily_pct }}% of daily goal · {{ overview.today.correct }} correct today</div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Questions Attempted</span>
+      <span class="stat-icon blue"><i data-lucide="check-square" style="width:17px;height:17px;"></i></span>
+    </div>
+    <div class="stat-value">{{ overview.attempted }}</div>
+    <div class="stat-foot">
+      <span style="color:#4ade80;font-weight:600;">{{ overview.correct }} correct</span> ·
+      <span style="color:#f87171;font-weight:600;">{{ overview.incorrect }} incorrect</span>
+    </div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Overall Accuracy</span>
+      <span class="stat-icon green"><i data-lucide="target" style="width:17px;height:17px;"></i></span>
+    </div>
+    <div class="stat-value">{{ overview.accuracy }}%</div>
+    <div class="progress-track">
+      <div class="progress-fill {% if overview.accuracy >= 70 %}success{% elif overview.accuracy >= 45 %}warning{% else %}danger{% endif %}" style="width: {{ overview.accuracy }}%;"></div>
+    </div>
+    <div class="stat-foot">
+      {% if overview.attempted == 0 %}Attempt questions to measure accuracy{% else %}Across practice &amp; submitted tests{% endif %}
+    </div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Needs Attention</span>
+      <span class="stat-icon amber"><i data-lucide="book-x" style="width:17px;height:17px;"></i></span>
+    </div>
+    <div class="stat-value">{{ overview.mistakes_unrevised }}</div>
+    <div class="stat-foot">
+      Unrevised mistakes · {{ overview.bookmarks_count }} bookmarked
+    </div>
+  </div>
+</div>
+
+<!-- Continue Practising Banner -->
+{% if overview.active_attempt or overview.last_practiced %}
+<div class="card mb-3" style="border-color: rgba(124, 92, 255, 0.32); background: linear-gradient(120deg, rgba(124, 92, 255, 0.12), rgba(19, 28, 49, 0.95) 60%);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+    <div>
+      <span class="badge badge-purple mb-2">Continue Practising</span>
+      {% if overview.active_attempt %}
+        <h3 style="margin:4px 0;font-size:17px;">Resume Mock Test: {{ overview.active_attempt.title }}</h3>
+        <p style="margin:0;color:var(--text-secondary);font-size:13.5px;">{{ overview.active_attempt.total_questions }} questions · Your saved answers and timer are preserved.</p>
+      {% elif overview.last_practiced %}
+        <h3 style="margin:4px 0;font-size:17px;">{{ overview.last_practiced.chapter_name }}</h3>
+        <p style="margin:0;color:var(--text-secondary);font-size:13.5px;">{{ overview.last_practiced.subject_name }} · Pick up right where you left off.</p>
+      {% endif %}
+    </div>
+    {% if overview.active_attempt %}
+      <a href="{{ url_for('tests.take_test', attempt_id=overview.active_attempt.id) }}" class="btn btn-primary">
+        <i data-lucide="play-circle"></i><span>Resume Test</span>
+      </a>
+    {% else %}
+      <a href="{{ url_for('practice.practice_home', subject_id=overview.last_practiced.subject_id, chapter_id=overview.last_practiced.chapter_id, mode='practice') }}" class="btn btn-primary">
+        <i data-lucide="arrow-right"></i><span>Continue Chapter</span>
+      </a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Quick Subject Access -->
+<div class="grid-3 mb-3">
+  {% for s in overview.subject_performance %}
+  <div class="card subject-card card-interactive" style="--subject-color: {{ s.color }};">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="subject-pill-dot" style="background: {{ s.color }}; width:10px; height:10px;"></span>
+        <strong style="font-size:16px;">{{ s.name }}</strong>
+      </div>
+      <span class="badge badge-neutral mono">{{ s.code }}</span>
+    </div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;font-size:13px;color:var(--text-secondary);">
+      <span>{{ s.total_questions }} questions in bank</span>
+      <span class="mono" style="color:var(--text-primary);font-weight:600;">{{ s.accuracy }}% acc</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" style="width: {{ s.accuracy }}%; background: {{ s.color }};"></div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <a href="{{ url_for('student.subjects', subject=s.slug) }}" class="btn btn-secondary btn-sm" style="flex:1;">Chapters</a>
+      <a href="{{ url_for('practice.practice_home', subject_id=s.id, mode='practice', start=1) }}" class="btn btn-primary btn-sm" style="flex:1;">Practice</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Weekly Activity + Weak Chapters -->
+<div class="grid-2-1 mb-3">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="section-title">Weekly Study Activity</h2>
+        <p class="section-subtitle">Questions attempted and correct over the last 7 days</p>
+      </div>
+      <a href="{{ url_for('analytics.analytics_page') }}" class="btn btn-ghost btn-sm">Full Analytics <i data-lucide="chevron-right"></i></a>
+    </div>
+    {% if overview.attempted == 0 %}
+      <div class="empty-state" style="padding: 46px 16px;">
+        <span class="empty-icon"><i data-lucide="bar-chart-3"></i></span>
+        <h3>No activity recorded yet</h3>
+        <p>Start practising Physics, Chemistry, or Mathematics to populate your 7-day study chart.</p>
+        <a href="{{ url_for('student.subjects') }}" class="btn btn-primary btn-sm mt-1">Browse Chapters</a>
+      </div>
+    {% else %}
+      <div class="chart-box">
+        <canvas id="weeklyActivityChart"></canvas>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="section-title">Weak Chapters</h2>
+        <p class="section-subtitle">Focus areas based on lowest accuracy</p>
+      </div>
+      <a href="{{ url_for('student.mistakes') }}" class="btn btn-ghost btn-sm">Mistakes</a>
+    </div>
+    {% if not overview.weak_chapters %}
+      <div class="empty-state" style="padding: 36px 12px;">
+        <span class="empty-icon"><i data-lucide="sparkles"></i></span>
+        <h3>No weak chapters detected</h3>
+        <p>{% if overview.attempted == 0 %}Solve a few chapter questions to unlock personalized weak-chapter recommendations.{% else %}Great work — your accuracy is strong across every attempted chapter!{% endif %}</p>
+      </div>
+    {% else %}
+      <div class="stack-sm">
+        {% for wc in overview.weak_chapters %}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(10,16,32,0.5);border:1px solid var(--border);">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:600;font-size:13.25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ wc.chapter_name }}</div>
+            <div style="font-size:11.5px;color:var(--text-muted);">{{ wc.subject_name }} · {{ wc.incorrect }} wrong of {{ wc.attempted }}</div>
+          </div>
+          <span class="badge {% if wc.accuracy < 50 %}badge-hard{% else %}badge-medium{% endif %} mono">{{ wc.accuracy }}%</span>
+          <a href="{{ url_for('practice.practice_home', subject_id=wc.subject_id, chapter_id=wc.chapter_id, mode='practice') }}" class="btn btn-secondary btn-sm">Drill</a>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Recent Mock Test Scores -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="section-title">Recent Mock Test Scores</h2>
+      <p class="section-subtitle">Latest submitted mock tests and timed sessions</p>
+    </div>
+    <a href="{{ url_for('tests.tests_hub') }}" class="btn btn-secondary btn-sm">Take Mock Test</a>
+  </div>
+  {% if not overview.recent_tests %}
+    <div class="empty-state">
+      <span class="empty-icon"><i data-lucide="clipboard-check"></i></span>
+      <h3>No mock tests taken yet</h3>
+      <p>Try the PCM Class 11 Foundation Mock or build a custom chapter test to benchmark your readiness.</p>
+      <a href="{{ url_for('tests.tests_hub') }}" class="btn btn-primary btn-sm mt-1">Open Mock Tests</a>
+    </div>
+  {% else %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Test Title</th>
+            <th>Mode</th>
+            <th>Score</th>
+            <th>Accuracy</th>
+            <th>Time</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in overview.recent_tests %}
+          <tr>
+            <td style="font-weight:600;">{{ t.title }}</td>
+            <td><span class="badge badge-neutral">{{ 'Mock Test' if t.mode == 'mock_test' else 'Test Mode' }}</span></td>
+            <td class="mono" style="font-weight:600;">{{ t.score|clean_num }} / {{ t.max_marks|clean_num }}</td>
+            <td class="mono">{{ t.accuracy }}%</td>
+            <td class="mono" style="color:var(--text-secondary);">{{ t.time_spent_seconds|duration_fmt }}</td>
+            <td><span class="badge {% if t.status == 'auto_submitted' %}badge-medium{% else %}badge-easy{% endif %}">{{ 'Auto-submitted' if t.status == 'auto_submitted' else 'Completed' }}</span></td>
+            <td style="text-align:right;"><a href="{{ url_for('tests.test_result', attempt_id=t.id) }}" class="btn btn-ghost btn-sm">Analysis <i data-lucide="arrow-right"></i></a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if overview.attempted > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  window.addEventListener("DOMContentLoaded", () => {
+    renderWeeklyActivityChart("weeklyActivityChart", {{ overview.weekly_activity | tojson }});
+  });
+</script>
+{% endif %}
+{% endblock %}

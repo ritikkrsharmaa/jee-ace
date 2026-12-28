@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Student Account · JEE Ace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+<body>
+  <div class="auth-page">
+    <section class="auth-showcase">
+      <div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span class="brand-mark" style="width: 40px; height: 40px; font-size: 16px;">JA</span>
+          <div class="brand-text">
+            <strong style="font-size: 20px;">JEE Ace</strong>
+            <span style="font-size: 12px;">Start your personal prep journey</span>
+          </div>
+        </div>
+        <h1>Track every question, turn weak chapters into strengths.</h1>
+        <p>Your practice history, mock test analytics, bookmarks, and mistake notebook stay securely saved in SQLite.</p>
+      </div>
+      <div style="font-size: 12px; color: var(--text-muted);">
+        Class 11 · Physics, Chemistry &amp; Mathematics
+      </div>
+    </section>
+
+    <section class="auth-form-side">
+      <div class="auth-card" style="max-width: 480px;">
+        <h2 style="margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em;">Create Student Account</h2>
+        <p style="margin: 0 0 20px; color: var(--text-secondary); font-size: 13.5px;">Set up your personal JEE Ace workspace.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, msg in messages %}
+                <div class="alert alert-{{ category }}"><span>{{ msg }}</span></div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('auth.register') }}" class="stack-md">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="name">Full Name</label>
+              <input type="text" id="name" name="name" class="form-control" value="{{ form_data.get('name', '') }}" placeholder="e.g. Riya Verma" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="username">Username</label>
+              <input type="text" id="username" name="username" class="form-control" value="{{ form_data.get('username', '') }}" placeholder="riya_jee" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="email">Email Address</label>
+            <input type="email" id="email" name="email" class="form-control" value="{{ form_data.get('email', '') }}" placeholder="riya@example.com" required />
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label" for="class_level">Class</label>
+              <select id="class_level" name="class_level" class="form-control">
+                <option value="Class 11" {% if form_data.get('class_level', 'Class 11') == 'Class 11' %}selected{% endif %}>Class 11</option>
+                <option value="Class 12" {% if form_data.get('class_level') == 'Class 12' %}selected{% endif %}>Class 12</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="target_year">Target Year</label>
+              <input type="number" id="target_year" name="target_year" class="form-control" value="{{ form_data.get('target_year', 2028) }}" min="2025" max="2035" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="daily_goal">Daily Goal</label>
+              <input type="number" id="daily_goal" name="daily_goal" class="form-control" value="{{ form_data.get('daily_goal', 20) }}" min="5" max="200" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="password">Password</label>
+              <input type="password" id="password" name="password" class="form-control" minlength="6" placeholder="Min. 6 characters" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="confirm_password">Confirm Password</label>
+              <input type="password" id="confirm_password" name="confirm_password" class="form-control" minlength="6" placeholder="Re-enter password" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">
+            <i data-lucide="user-plus"></i><span>Create Account</span>
+          </button>
+        </form>
+
+        <p style="text-align: center; font-size: 13px; color: var(--text-secondary); margin: 18px 0 0;">
+          Already have an account? <a href="{{ url_for('auth.login') }}" style="color: #c4b5fd; font-weight: 600;">Sign in</a>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>

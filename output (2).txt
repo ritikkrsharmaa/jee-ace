@@ -1,0 +1,77 @@
+Duration: 13s
+Command exited with code 1.
+
+Command output:
+[PASS] Schema (12 tables), 38 chapters, 42 sample questions, 3 preset mocks
+[PASS] Student login & clean dashboard empty states
+[PASS] Student blocked from admin panel & admin API
+[PASS] All student pages render 200 OK
+[PASS] Practice Mode scoring (single MCQ, multi MCQ exact-set, numerical tolerance)
+[PASS] Mistake Notebook prevents duplicates and increments wrong_count
+[PASS] Bookmarks, Personal Notes & Mistake revision workflow
+[PASS] Test Mode strictly hides answers & explanations until finish
+[PASS] CBT Mock Test state API leaks ZERO answers/explanations
+[PASS] CBT Mock Test persists answers & review flags across refresh
+Traceback (most recent call last):
+  File "C:\Users\ritik\.gemini\antigravity\brain\daa7a99a-c669-49d4-b2b7-c14dd3e6c07f\scratch\verify_jee_ace.py", line 365, in <module>
+    run_tests()
+    ~~~~~~~~~^^
+  File "C:\Users\ritik\.gemini\antigravity\brain\daa7a99a-c669-49d4-b2b7-c14dd3e6c07f\scratch\verify_jee_ace.py", line 44, in run_tests
+    _run_assertions(app, conn)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\ritik\.gemini\antigravity\brain\daa7a99a-c669-49d4-b2b7-c14dd3e6c07f\scratch\verify_jee_ace.py", line 230, in _run_assertions
+    res_html = c.get(sub["redirect_url"]).get_data(as_text=True)
+               ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\werkzeug\test.py", line 1166, in get
+    return self.open(*args, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\flask\testing.py", line 235, in open
+    response = super().open(
+        request,
+        buffered=buffered,
+        follow_redirects=follow_redirects,
+    )
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\werkzeug\test.py", line 1120, in open
+    response_parts = self.run_wsgi_app(request.environ, buffered=buffered)
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\werkzeug\test.py", line 992, in run_wsgi_app
+    rv = run_wsgi_app(self.application, environ, buffered=buffered)
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\werkzeug\test.py", line 1268, in run_wsgi_app
+    app_rv = app(environ, start_response)
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\flask\app.py", line 1536, in __call__
+    return self.wsgi_app(environ, start_response)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\flask\app.py", line 1514, in wsgi_app
+    response = self.handle_exception(e)
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\ritik\.gemini\antigravity\scratch\jee_ace\models\auth_helpers.py", line 81, in wrapped
+    return view(*args, **kwargs)
+  File "C:\Users\ritik\.gemini\antigravity\scratch\jee_ace\routes\tests.py", line 382, in test_result
+    return render_template("student/test_result.html", breakdown=breakdown)
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\flask\templating.py", line 151, in render_template
+    return _render(app, template, context)
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\flask\templating.py", line 132, in _render
+    rv = template.render(context)
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\ritik\.gemini\antigravity\scratch\jee_ace\templates\student\test_result.html", line 1, in top-level template code
+    {% extends "base.html" %}
+  File "C:\Users\ritik\.gemini\antigravity\scratch\jee_ace\templates\base.html", line 178, in top-level template code
+    {% block extra_js %}{% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ritik\.gemini\antigravity\scratch\jee_ace\templates\student\test_result.html", line 245, in block 'extra_js'
+    correct: {{ a.correct_count }},
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ritik\AppData\Local\Programs\Python\Python315\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'a' is undefined

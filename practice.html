@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Practice Engine{% endblock %}
+{% block page_title %}Practice Engine{% endblock %}
+
+{% block content %}
+{% if not attempt %}
+  <!-- PRACTICE LAUNCHER -->
+  <div class="page-header">
+    <div>
+      <h1>Question Practice Engine</h1>
+      <p>Configure a focused drill by subject, chapter, difficulty, and feedback mode.</p>
+    </div>
+  </div>
+
+  <div class="grid-2-1">
+    <form method="get" action="{{ url_for('practice.practice_home') }}" class="card stack-md">
+      <input type="hidden" name="start" value="1" />
+      <h2 class="section-title">Custom Practice Session</h2>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="pSubject">Subject</label>
+          <select id="pSubject" name="subject_id" class="form-control">
+            <option value="">All Subjects (PCM)</option>
+            {% for s in subjects %}
+              <option value="{{ s.id }}" {% if filters.subject_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pChapter">Chapter</label>
+          <select id="pChapter" name="chapter_id" class="form-control">
+            <option value="">All Chapters</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="pDifficulty">Difficulty</label>
+          <select id="pDifficulty" name="difficulty" class="form-control">
+            <option value="">All Difficulties</option>
+            <option value="Easy" {% if filters.difficulty == 'Easy' %}selected{% endif %}>Easy</option>
+            <option value="Medium" {% if filters.difficulty == 'Medium' %}selected{% endif %}>Medium</option>
+            <option value="Hard" {% if filters.difficulty == 'Hard' %}selected{% endif %}>Hard</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pMode">Session Mode</label>
+          <select id="pMode" name="mode" class="form-control">
+            <option value="practice" {% if filters.mode == 'practice' %}selected{% endif %}>Practice Mode (Reveal after submit)</option>
+            <option value="test_mode" {% if filters.mode == 'test_mode' %}selected{% endif %}>Test Mode (Hide answers until finish)</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg">
+        <i data-lucide="play"></i><span>Launch Session</span>
+      </button>
+      <span class="form-hint">Currently {{ available_count }} question(s) in the active bank match your default selection.</span>
+    </form>
+
+    <div class="stack-md">
+      <div class="card">
+        <h3 class="section-title mb-2">Smart Revision Sets</h3>
+        <div class="stack-sm">
+          <a href="{{ url_for('practice.practice_home', source='mistakes', mode='practice') }}" class="btn btn-secondary" style="justify-content:space-between;">
+            <span style="display:flex;align-items:center;gap:8px;"><i data-lucide="book-x"></i> Retry Mistakes</span>
+            <span class="badge badge-hard mono">{{ mistakes_count }}</span>
+          </a>
+          <a href="{{ url_for('practice.practice_home', source='bookmarks', mode='practice') }}" class="btn btn-secondary" style="justify-content:space-between;">
+            <span style="display:flex;align-items:center;gap:8px;"><i data-lucide="bookmark"></i> Practice Bookmarks</span>
+            <span class="badge badge-medium mono">{{ bookmarks_count }}</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title mb-2">Sample Content Notice</h3>
+        <p style="margin:0;font-size:13px;color:var(--text-secondary);">
+          Built-in questions are original practice items marked with a <span class="badge badge-sample">Sample</span> badge so admins can easily replace or expand them with a verified question bank.
+        </p>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <!-- ACTIVE PRACTICE / TEST MODE PLAYER -->
+  <div class="practice-shell" id="practiceApp"
+       data-attempt-id="{{ attempt.id }}"
+       data-mode="{{ attempt.mode }}">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h1 style="margin:0;font-size:19px;">{{ attempt.title }}</h1>
+          <span class="badge {% if attempt.mode == 'practice' %}badge-purple{% else %}badge-medium{% endif %}">
+            {{ 'Practice Mode' if attempt.mode == 'practice' else 'Test Mode' }}
+          </span>
+        </div>
+        <p id="practiceProgressText" style="margin:4px 0 0;font-size:13px;color:var(--text-secondary);">Loading questions…</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <a href="{{ url_for('practice.practice_home', browse=1) }}" class="btn btn-ghost btn-sm">Exit</a>
+        <button type="button" id="finishSessionBtn" class="btn btn-success btn-sm">
+          <i data-lucide="check-check"></i><span>Finish &amp; View Summary</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="progress-track mb-3" style="height:6px;">
+      <div class="progress-fill" id="practiceProgressBar" style="width: 0%;"></div>
+    </div>
+
+    <div class="card question-card" id="questionStage">
+      <div class="empty-state">
+        <p>Loading question…</p>
+      </div>
+    </div>
+
+    <!-- Compact Quick Jump Strip -->
+    <div class="card mt-3" style="padding:14px 18px;">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Question Navigator</div>
+      <div id="practicePalette" style="display:flex;gap:7px;flex-wrap:wrap;"></div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const SUBJECTS_CATALOG = {{ subjects | tojson }};
+</script>
+{% if not attempt %}
+<script>
+  const sSel = document.getElementById("pSubject");
+  const cSel = document.getElementById("pChapter");
+  const initialChapter = "{{ filters.chapter_id or '' }}";
+
+  function syncChapters() {
+    const sId = Number(sSel.value);
+    cSel.innerHTML = '<option value="">All Chapters</option>';
+    const list = sId
+      ? (SUBJECTS_CATALOG.find(s => s.id === sId)?.chapters || [])
+      : SUBJECTS_CATALOG.flatMap(s => s.chapters.map(c => ({ ...c, name: `${s.code}: ${c.name}` })));
+    for (const ch of list) {
+      const opt = document.createElement("option");
+      opt.value = ch.id;
+      opt.textContent = ch.name;
+      if (String(ch.id) === initialChapter) opt.selected = true;
+      cSel.appendChild(opt);
+    }
+  }
+  sSel.addEventListener("change", syncChapters);
+  syncChapters();
+</script>
+{% else %}
+<script src="{{ url_for('static', filename='js/practice.js') }}"></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Question' if is_edit else 'Add Question' }}{% endblock %}
+{% block page_title %}{{ 'Edit Question' if is_edit else 'Add New Question' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ 'Edit Question #' ~ question.id if is_edit else 'Add Question' }}</h1>
+    <p>Configure subject, chapter, type, marking scheme, correct answer, explanation, and optional figure.</p>
+  </div>
+  <a href="{{ url_for('admin.questions_list') }}" class="btn btn-secondary btn-sm">
+    <i data-lucide="arrow-left"></i><span>Back to Bank</span>
+  </a>
+</div>
+
+{% set q = question or {} %}
+{% set q_type = q.get('question_type', 'single_mcq') %}
+{% set opt_map = {} %}
+{% if q.get('options') %}
+  {% for o in q.get('options') %}
+    {% set _ = opt_map.update({o[0]: {'text': o[1], 'is_correct': o[2]}}) %}
+  {% endfor %}
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="card stack-md" style="max-width: 880px;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+  <div class="form-row-3">
+    <div class="form-group">
+      <label class="form-label" for="qSubject">Subject *</label>
+      <select id="qSubject" name="subject_id" class="form-control" required>
+        <option value="">Choose Subject…</option>
+        {% for s in subjects %}
+          <option value="{{ s.id }}" {% if q.get('subject_id') == s.id %}selected{% endif %}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="qChapter">Chapter *</label>
+      <select id="qChapter" name="chapter_id" class="form-control" required>
+        <option value="">Choose Chapter…</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="qDifficulty">Difficulty *</label>
+      <select id="qDifficulty" name="difficulty" class="form-control" required>
+        <option value="Easy" {% if q.get('difficulty') == 'Easy' %}selected{% endif %}>Easy</option>
+        <option value="Medium" {% if q.get('difficulty', 'Medium') == 'Medium' %}selected{% endif %}>Medium</option>
+        <option value="Hard" {% if q.get('difficulty') == 'Hard' %}selected{% endif %}>Hard</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="form-row-3">
+    <div class="form-group">
+      <label class="form-label" for="qType">Question Type *</label>
+      <select id="qType" name="question_type" class="form-control" required>
+        <option value="single_mcq" {% if q_type == 'single_mcq' %}selected{% endif %}>Single Correct MCQ</option>
+        <option value="multi_mcq" {% if q_type == 'multi_mcq' %}selected{% endif %}>Multiple Correct MCQ</option>
+        <option value="numerical" {% if q_type == 'numerical' %}selected{% endif %}>Numerical Answer</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="qMarks">Marks (+)</label>
+      <input id="qMarks" type="number" step="0.5" min="0.5" name="marks" class="form-control mono" value="{{ q.get('marks', 4)|clean_num }}" required />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="qNeg">Negative Marks (−)</label>
+      <input id="qNeg" type="number" step="0.5" min="0" name="negative_marks" class="form-control mono" value="{{ q.get('negative_marks', 1)|clean_num }}" required />
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="qStatement">Question Statement *</label>
+    <textarea id="qStatement" name="statement" class="form-control" style="min-height:110px;" required placeholder="Enter the full question text clearly…">{{ q.get('statement', '') }}</textarea>
+  </div>
+
+  <!-- Optional Question Image -->
+  <div class="form-group">
+    <label class="form-label" for="qImage">Optional Diagram / Image (PNG, JPG, WEBP, GIF · max 4 MB)</label>
+    <input id="qImage" type="file" name="image" accept="image/*" class="form-control" />
+    {% if q.get('image_filename') %}
+      <div style="display:flex;align-items:center;gap:14px;margin-top:8px;">
+        <img src="{{ url_for('static', filename='uploads/' ~ q.get('image_filename')) }}" alt="Current figure" style="max-height:90px;border-radius:8px;background:#fff;padding:4px;" />
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:#fca5a5;cursor:pointer;">
+          <input type="checkbox" name="remove_image" value="1" /> Remove current image
+        </label>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- MCQ Options Panel -->
+  <div id="mcqOptionsPanel" class="stack-sm" style="padding:16px;border-radius:12px;border:1px solid var(--border-strong);background:rgba(10,16,32,0.5);">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <strong style="font-size:13.5px;">Options &amp; Correct Key</strong>
+      <span class="form-hint" id="mcqHint">Select the correct option</span>
+    </div>
+    {% set cor_list = (q.get('correct_answer', '') or '').split(',') %}
+    {% for label in ('A', 'B', 'C', 'D') %}
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="mono" style="width:24px;font-weight:700;color:var(--text-secondary);">{{ label }}.</span>
+      <input type="text" name="option_{{ label }}" class="form-control" value="{{ opt_map.get(label, {}).get('text', '') }}" placeholder="Option {{ label }} text" />
+      <label class="single-correct-ctrl" style="display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:12.5px;cursor:pointer;">
+        <input type="radio" name="single_correct" value="{{ label }}" {% if label in cor_list and q_type == 'single_mcq' %}checked{% endif %} />
+        <span>Correct</span>
+      </label>
+      <label class="multi-correct-ctrl" style="display:none;align-items:center;gap:5px;white-space:nowrap;font-size:12.5px;cursor:pointer;">
+        <input type="checkbox" name="multi_correct" value="{{ label }}" {% if label in cor_list and q_type == 'multi_mcq' %}checked{% endif %} />
+        <span>Correct</span>
+      </label>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Numerical Answer Panel -->
+  <div id="numericalPanel" class="form-row" style="display:none;padding:16px;border-radius:12px;border:1px solid var(--border-strong);background:rgba(10,16,32,0.5);">
+    <div class="form-group">
+      <label class="form-label" for="numAns">Exact Numerical Answer *</label>
+      <input id="numAns" type="text" name="numerical_answer" class="form-control mono" value="{{ q.get('correct_answer', '') if q_type == 'numerical' else '' }}" placeholder="e.g. 42 or 0.25" />
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="numTol">Tolerance (±)</label>
+      <input id="numTol" type="number" step="0.001" min="0" name="numerical_tolerance" class="form-control mono" value="{{ q.get('numerical_tolerance', 0.01) }}" />
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="qExplanation">Detailed Explanation *</label>
+    <textarea id="qExplanation" name="explanation" class="form-control" style="min-height:110px;" required placeholder="Write step-by-step reasoning and key formulas…">{{ q.get('explanation', '') }}</textarea>
+  </div>
+
+  <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+    <input type="checkbox" name="is_sample" value="1" {% if q.get('is_sample') %}checked{% endif %} style="accent-color:var(--accent-primary);" />
+    <span>Tag as an original sample question (recommended when not from a verified source)</span>
+  </label>
+
+  <div style="display:flex;gap:10px;justify-content:flex-end;">
+    <a href="{{ url_for('admin.questions_list') }}" class="btn btn-secondary">Cancel</a>
+    <button type="submit" class="btn btn-primary">
+      <i data-lucide="save"></i><span>{{ 'Save Changes' if is_edit else 'Create Question' }}</span>
+    </button>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const SUBJECTS_CATALOG = {{ subjects | tojson }};
+  const initialChapterId = "{{ (question or {}).get('chapter_id') or '' }}";
+</script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

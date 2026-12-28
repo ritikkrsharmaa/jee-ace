@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block title %}Test Analysis · {{ breakdown.attempt.title }}{% endblock %}
+{% block page_title %}Test Result &amp; Analysis{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('tests.tests_hub') }}" class="btn btn-secondary btn-sm">
+    <i data-lucide="arrow-left"></i><span>All Mock Tests</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+{% set a = breakdown.attempt %}
+<div class="page-header">
+  <div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h1>{{ a.title }}</h1>
+      <span class="badge {% if a.status == 'auto_submitted' %}badge-medium{% else %}badge-easy{% endif %}">
+        {{ 'Auto-submitted on timer' if a.status == 'auto_submitted' else 'Submitted' }}
+      </span>
+    </div>
+    <p>Evaluated automatically from the configured marking scheme · Time spent: <span class="mono">{{ a.time_spent_seconds|duration_fmt }}</span></p>
+  </div>
+  <a href="{{ url_for('student.mistakes') }}" class="btn btn-secondary">
+    <i data-lucide="book-x"></i><span>Review Mistake Notebook</span>
+  </a>
+</div>
+
+<!-- Score Summary KPIs -->
+<div class="grid-4 mb-3">
+  <div class="card stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Total Score</span>
+      <span class="stat-icon"><i data-lucide="award" style="width:17px;height:17px;"></i></span>
+    </div>
+    <div class="stat-value">{{ a.score|clean_num }}<span style="font-size:15px;color:var(--text-muted);font-weight:500;"> / {{ a.max_marks|clean_num }}</span></div>
+    <div class="stat-foot">
+      {% set pct = (a.score / a.max_marks * 100) if a.max_marks > 0 else 0 %}
+      {{ "%.1f"|format(pct) }}% of maximum marks
+    </div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Accuracy</span>
+      <span class="stat-icon blue"><i data-lucide="target" style="width:17px;height:17px;"></i></span>
+    </div>
+    <div class="stat-value">{{ a.accuracy }}%</div>
+    <div class="progress-track">
+      <div class="progress-fill {% if a.accuracy >= 70 %}success{% elif a.accuracy >= 45 %}warning{% else %}danger{% endif %}" style="width: {{ a.accuracy }}%;"></div>
+    </div>
+    <div class="stat-foot">{{ a.attempted_count }} of {{ a.total_questions }} attempted</div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Correct / Incorrect</span>
+      <span class="stat-icon green"><i data-lucide="check-circle-2" style="width:17px;height:17px;"></i></span>
+    </div>
+    <div class="stat-value">
+      <span style="color:#4ade80;">{{ a.correct_count }}</span>
+      <span style="color:var(--text-muted);font-size:18px;"> / </span>
+      <span style="color:#f87171;">{{ a.incorrect_count }}</span>
+    </div>
+    <div class="stat-foot">{{ a.unattempted_count }} unattempted</div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Time Spent</span>
+      <span class="stat-icon amber"><i data-lucide="clock" style="width:17px;height:17px;"></i></span>
+    </div>
+    <div class="stat-value" style="font-size:24px;">{{ a.time_spent_seconds|duration_fmt }}</div>
+    <div class="stat-foot">Average {{ "%.0f"|format((a.time_spent_seconds / a.total_questions) if a.total_questions else 0) }}s per question</div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="grid-2 mb-3">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="section-title">Question Breakdown</h2>
+        <p class="section-subtitle">Correct vs Incorrect vs Unattempted</p>
+      </div>
+    </div>
+    <div class="chart-box-sm">
+      <canvas id="resultOutcomeChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="section-title">Subject-wise Accuracy</h2>
+        <p class="section-subtitle">Compare your accuracy across tested subjects</p>
+      </div>
+    </div>
+    <div class="chart-box-sm">
+      <canvas id="resultSubjectChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Subject & Chapter Tables -->
+<div class="grid-2 mb-4">
+  <div class="card">
+    <h2 class="section-title mb-2">Subject-wise Performance</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>Score</th>
+            <th>C / I / U</th>
+            <th>Accuracy</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in breakdown.subject_stats %}
+          <tr>
+            <td style="font-weight:600;">
+              <span class="subject-pill-dot" style="background: {{ s.color }}; margin-right:6px;"></span>{{ s.subject }}
+            </td>
+            <td class="mono">{{ s.score|clean_num }} / {{ s.max_marks|clean_num }}</td>
+            <td class="mono" style="font-size:12.5px;">
+              <span style="color:#4ade80;">{{ s.correct }}</span> /
+              <span style="color:#f87171;">{{ s.incorrect }}</span> /
+              <span style="color:var(--text-muted);">{{ s.unattempted }}</span>
+            </td>
+            <td class="mono">{{ s.accuracy }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title mb-2">Chapter-wise Performance</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Chapter</th>
+            <th>Score</th>
+            <th>Accuracy</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in breakdown.chapter_stats %}
+          <tr>
+            <td>
+              <div style="font-weight:600;font-size:13px;">{{ c.chapter }}</div>
+              <div style="font-size:11.5px;color:var(--text-muted);">{{ c.subject }}</div>
+            </td>
+            <td class="mono">{{ c.score|clean_num }} / {{ c.max_marks|clean_num }}</td>
+            <td>
+              <span class="badge mono {% if c.attempted == 0 %}badge-neutral{% elif c.accuracy >= 70 %}badge-easy{% elif c.accuracy >= 45 %}badge-medium{% else %}badge-hard{% endif %}">
+                {% if c.attempted == 0 %}—{% else %}{{ c.accuracy }}%{% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Question-wise Review -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="section-title">Question-wise Answer Review</h2>
+      <p class="section-subtitle">Detailed solutions and marking for every question in this test</p>
+    </div>
+  </div>
+
+  <div class="stack-md">
+    {% for q in breakdown.questions %}
+    <div style="padding:18px;border-radius:14px;border:1px solid var(--border-strong);background:rgba(10,16,32,0.5);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="mono" style="font-weight:700;color:var(--text-secondary);">Q{{ loop.index }}</span>
+          <span class="badge badge-neutral">{{ q.subject_name }} · {{ q.chapter_name }}</span>
+          <span class="badge {% if q.difficulty == 'Easy' %}badge-easy{% elif q.difficulty == 'Medium' %}badge-medium{% else %}badge-hard{% endif %}">{{ q.difficulty }}</span>
+          {% if q.is_sample %}<span class="badge badge-sample">Sample</span>{% endif %}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          {% if q.is_correct == 1 %}
+            <span class="badge badge-easy mono">Correct (+{{ q.marks_awarded|clean_num }})</span>
+          {% elif q.is_correct == 0 %}
+            <span class="badge badge-hard mono">Incorrect ({{ q.marks_awarded|clean_num }})</span>
+          {% else %}
+            <span class="badge badge-neutral mono">Unattempted (0)</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <p style="margin:0 0 12px;font-size:14.75px;line-height:1.6;white-space:pre-wrap;">{{ q.statement }}</p>
+
+      {% if q.image_filename %}
+        <div class="question-image-box">
+          <img src="{{ url_for('static', filename='uploads/' ~ q.image_filename) }}" alt="Question figure" />
+        </div>
+      {% endif %}
+
+      {% if q.options %}
+      <div class="stack-sm mb-2">
+        {% set selected_list = (q.selected_answer or '').split(',') %}
+        {% for opt in q.options %}
+          {% set is_sel = opt.option_label in selected_list %}
+          {% set is_cor = opt.is_correct == 1 %}
+          <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;font-size:13.5px;border:1px solid {% if is_cor %}var(--success){% elif is_sel and not is_cor %}var(--danger){% else %}var(--border){% endif %};background:{% if is_cor %}var(--success-soft){% elif is_sel and not is_cor %}var(--danger-soft){% else %}rgba(19,28,49,0.5){% endif %};">
+            <span class="mono" style="font-weight:700;">{{ opt.option_label }}.</span>
+            <span style="flex:1;">{{ opt.option_text }}</span>
+            {% if is_cor %}<span class="badge badge-easy" style="font-size:10.5px;">Correct</span>{% endif %}
+            {% if is_sel and not is_cor %}<span class="badge badge-hard" style="font-size:10.5px;">Your Answer</span>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;margin-bottom:10px;" class="mono">
+        <span>Your answer: <strong style="color:{% if q.is_correct == 1 %}#4ade80{% elif q.is_correct == 0 %}#f87171{% else %}var(--text-muted){% endif %};">{{ q.selected_answer or '—' }}</strong></span>
+        <span>Correct answer: <strong style="color:#4ade80;">{{ q.correct_answer }}</strong></span>
+      </div>
+      {% endif %}
+
+      <div class="explanation-box {% if q.is_correct == 1 %}is-correct{% elif q.is_correct == 0 %}is-incorrect{% endif %}" style="margin-top:12px;">
+        <div class="explanation-title"><i data-lucide="lightbulb" style="width:15px;height:15px;"></i> Explanation</div>
+        <div class="explanation-body">{{ q.explanation }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  window.addEventListener("DOMContentLoaded", () => {
+    renderResultOutcomeChart("resultOutcomeChart", {
+      correct: {{ breakdown.attempt.correct_count }},
+      incorrect: {{ breakdown.attempt.incorrect_count }},
+      unattempted: {{ breakdown.attempt.unattempted_count }}
+    });
+    renderSubjectAccuracyChart("resultSubjectChart", {{ breakdown.subject_stats | tojson }});
+  });
+</script>
+{% endblock %}

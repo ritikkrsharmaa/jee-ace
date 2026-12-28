@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>{{ attempt.title }} · CBT Exam · JEE Ace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/cbt.css') }}" />
+</head>
+<body>
+  <div class="cbt-page" id="cbtApp" data-attempt-id="{{ attempt.id }}">
+    <header class="cbt-topbar">
+      <div class="cbt-title-group">
+        <span class="brand-mark" style="width:32px;height:32px;font-size:13px;">JA</span>
+        <div style="min-width:0;">
+          <h1>{{ attempt.title }}</h1>
+          <div id="saveStatus" style="font-size:11.5px;color:var(--text-muted);">Answers auto-save to database</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="cbt-timer" id="cbtTimer">
+          <i data-lucide="timer" style="width:17px;height:17px;"></i>
+          <span id="timerText">--:--</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm cbt-palette-toggle" id="paletteToggleBtn">
+          <i data-lucide="grid-3x3"></i><span>Palette</span>
+        </button>
+        <button type="button" class="btn btn-success btn-sm" id="openSubmitModalBtn">
+          <i data-lucide="send"></i><span>Submit Test</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="cbt-layout">
+      <main class="cbt-main">
+        <div class="cbt-question-wrap">
+          <div class="card question-card" id="cbtQuestionStage">
+            <div class="empty-state">
+              <p>Loading your exam questions…</p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="cbt-footer">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" id="prevQBtn">
+              <i data-lucide="chevron-left"></i><span>Previous</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="clearRespBtn">
+              <i data-lucide="eraser"></i><span>Clear Response</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="markReviewBtn" style="color:#d8b4fe;border-color:rgba(168,85,247,0.35);">
+              <i data-lucide="flag"></i><span>Mark for Review &amp; Next</span>
+            </button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-primary" id="saveNextBtn">
+              <span>Save &amp; Next</span><i data-lucide="chevron-right"></i>
+            </button>
+          </div>
+        </footer>
+      </main>
+
+      <aside class="cbt-sidebar" id="cbtSidebar">
+        <div>
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:10px;">Question Palette</div>
+          <div class="palette-legend">
+            <div class="legend-item"><span class="legend-dot answered"></span><span id="cntAnswered">0 Answered</span></div>
+            <div class="legend-item"><span class="legend-dot not-answered"></span><span id="cntNotAnswered">0 Not Answered</span></div>
+            <div class="legend-item"><span class="legend-dot marked"></span><span id="cntMarked">0 Review</span></div>
+            <div class="legend-item"><span class="legend-dot not-visited"></span><span id="cntNotVisited">0 Not Visited</span></div>
+          </div>
+        </div>
+
+        <div class="palette-grid" id="cbtPalette"></div>
+
+        <div style="margin-top:auto;padding-top:16px;border-top:1px solid var(--border);">
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">
+            Refresh-safe: Your selected responses and server countdown remain saved if you reload.
+          </div>
+          <button type="button" class="btn btn-success btn-block" id="sidebarSubmitBtn">
+            <i data-lucide="check-circle-2"></i><span>Finish &amp; Submit</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Submit Confirmation Modal -->
+  <div class="modal-backdrop" id="submitConfirmModal">
+    <div class="modal-card">
+      <h3>Submit Mock Test?</h3>
+      <p>Once submitted, your answers will be locked and evaluated using the configured marking scheme.</p>
+      <div class="card" style="padding:14px;background:var(--bg-input);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
+        <div>
+          <div class="mono" id="sumAnswered" style="font-size:20px;font-weight:700;color:#4ade80;">0</div>
+          <div style="font-size:11px;color:var(--text-muted);">Answered</div>
+        </div>
+        <div>
+          <div class="mono" id="sumUnanswered" style="font-size:20px;font-weight:700;color:#f87171;">0</div>
+          <div style="font-size:11px;color:var(--text-muted);">Unanswered</div>
+        </div>
+        <div>
+          <div class="mono" id="sumMarked" style="font-size:20px;font-weight:700;color:#d8b4fe;">0</div>
+          <div style="font-size:11px;color:var(--text-muted);">Marked Review</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelSubmitBtn">Keep Working</button>
+        <button type="button" class="btn btn-success" id="confirmSubmitBtn">Confirm Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/mock_test.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Mock Tests{% endblock %}
+{% block page_title %}Mock Tests{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Mock Test Centre</h1>
+    <p>Take a curated preset mock or build a custom timed CBT exam from any chapters.</p>
+  </div>
+</div>
+
+{% if in_progress %}
+<div class="card mb-3" style="border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.08);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <div>
+      <strong style="color:#fcd34d;display:flex;align-items:center;gap:6px;"><i data-lucide="clock" style="width:16px;height:16px;"></i> In-Progress Mock Test</strong>
+      <div style="font-size:13.5px;color:var(--text-primary);margin-top:4px;">{{ in_progress[0].title }} · {{ in_progress[0].total_questions }} questions</div>
+    </div>
+    <a href="{{ url_for('tests.take_test', attempt_id=in_progress[0].id) }}" class="btn btn-primary btn-sm">Resume Test</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Preset Mock Tests -->
+<h2 class="section-title mb-2">Available Mock Tests</h2>
+{% if not preset_tests %}
+  <div class="card empty-state mb-4">
+    <span class="empty-icon"><i data-lucide="clipboard-list"></i></span>
+    <h3>No preset mock tests published</h3>
+    <p>Use the Custom Test Builder below or ask an admin to publish a preset mock test.</p>
+  </div>
+{% else %}
+  <div class="grid-3 mb-4">
+    {% for t in preset_tests %}
+    <div class="card card-interactive" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span class="badge {% if t.subject_name %}badge-purple{% else %}badge-sample{% endif %}">{{ t.subject_name or 'PCM Combined' }}</span>
+        <span class="mono" style="font-size:12px;color:var(--text-muted);">{{ t.duration_minutes }} min</span>
+      </div>
+      <div>
+        <h3 style="margin:0;font-size:16px;line-height:1.3;">{{ t.title }}</h3>
+        <p style="margin:6px 0 0;font-size:13px;color:var(--text-secondary);">{{ t.description }}</p>
+      </div>
+      <div style="display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);border-top:1px solid var(--border);padding-top:10px;" class="mono">
+        <span>{{ t.question_count }} Qs</span>
+        <span>{{ t.total_marks|clean_num }} marks</span>
+        {% if t.my_attempts > 0 %}
+          <span style="color:#4ade80;">Best: {{ t.best_score|clean_num }}</span>
+        {% endif %}
+      </div>
+      <form method="post" action="{{ url_for('tests.start_preset_test', test_id=t.id) }}" style="margin-top:auto;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-primary btn-block">
+          <i data-lucide="play"></i><span>Start Mock Test</span>
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<!-- Custom Test Builder -->
+<section id="custom-builder" class="card mb-4">
+  <div class="card-header">
+    <div>
+      <h2 class="section-title">Custom Mock Test Builder</h2>
+      <p class="section-subtitle">Select one or more chapters, question count, and timer duration</p>
+    </div>
+  </div>
+  <form method="post" action="{{ url_for('tests.create_custom_test') }}" class="stack-md">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-row-3">
+      <div class="form-group">
+        <label class="form-label" for="ctTitle">Test Name</label>
+        <input id="ctTitle" type="text" name="title" class="form-control" value="Custom Chapter Drill" placeholder="e.g. Weekend PCM Revision" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="ctCount">Question Count</label>
+        <input id="ctCount" type="number" name="question_count" class="form-control mono" min="1" max="60" value="10" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="ctDuration">Duration (minutes)</label>
+        <input id="ctDuration" type="number" name="duration_minutes" class="form-control mono" min="5" max="180" value="20" required />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="ctDiff">Difficulty Filter (Optional)</label>
+      <select id="ctDiff" name="difficulty" class="form-control" style="max-width:260px;">
+        <option value="">Mixed (All Difficulties)</option>
+        <option value="Easy">Easy Only</option>
+        <option value="Medium">Medium Only</option>
+        <option value="Hard">Hard Only</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <label class="form-label">Select Chapters</label>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="selectAllCh">Select All with Qs</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="clearAllCh">Clear</button>
+        </div>
+      </div>
+      <div class="stack-sm">
+        {% for s in subjects %}
+        <div style="font-size:12px;font-weight:700;color:{{ s.accent_color }};margin-top:6px;">{{ s.name }}</div>
+        <div class="chapter-check-grid">
+          {% for ch in s.chapters %}
+          <label class="check-chip" style="{% if ch.question_count == 0 %}opacity:0.45;{% endif %}">
+            <input type="checkbox" name="chapter_ids" value="{{ ch.id }}" data-qcount="{{ ch.question_count }}" {% if ch.question_count == 0 %}disabled{% endif %} />
+            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ ch.name }}</span>
+            <span class="mono" style="color:var(--text-muted);font-size:11px;">{{ ch.question_count }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-blue btn-lg">
+        <i data-lucide="zap"></i><span>Generate &amp; Start CBT Test</span>
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- Test History -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="section-title">Test Attempt History</h2>
+      <p class="section-subtitle">Click any completed attempt for full subject, chapter, and question-wise review</p>
+    </div>
+  </div>
+  {% if not history %}
+    <div class="empty-state">
+      <span class="empty-icon"><i data-lucide="history"></i></span>
+      <h3>No completed tests yet</h3>
+      <p>Your submitted mock tests and custom timed exams will appear here permanently.</p>
+    </div>
+  {% else %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Test</th>
+            <th>Mode</th>
+            <th>Score</th>
+            <th>C / I / U</th>
+            <th>Accuracy</th>
+            <th>Time</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in history %}
+          <tr>
+            <td style="font-weight:600;">{{ h.title }}</td>
+            <td><span class="badge badge-neutral">{{ 'Mock Test' if h.mode == 'mock_test' else 'Test Mode' }}</span></td>
+            <td class="mono" style="font-weight:600;">{{ h.score|clean_num }} / {{ h.max_marks|clean_num }}</td>
+            <td class="mono" style="font-size:12.5px;">
+              <span style="color:#4ade80;">{{ h.correct_count }}</span> /
+              <span style="color:#f87171;">{{ h.incorrect_count }}</span> /
+              <span style="color:var(--text-muted);">{{ h.unattempted_count }}</span>
+            </td>
+            <td class="mono">{{ h.accuracy }}%</td>
+            <td class="mono" style="color:var(--text-secondary);">{{ h.time_spent_seconds|duration_fmt }}</td>
+            <td><span class="badge {% if h.status == 'auto_submitted' %}badge-medium{% else %}badge-easy{% endif %}">{{ 'Auto' if h.status == 'auto_submitted' else 'Submitted' }}</span></td>
+            <td style="text-align:right;"><a href="{{ url_for('tests.test_result', attempt_id=h.id) }}" class="btn btn-secondary btn-sm">View Result</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById("selectAllCh")?.addEventListener("click", () => {
+    document.querySelectorAll('input[name="chapter_ids"]:not(:disabled)').forEach(cb => cb.checked = true);
+  });
+  document.getElementById("clearAllCh")?.addEventListener("click", () => {
+    document.querySelectorAll('input[name="chapter_ids"]').forEach(cb => cb.checked = false);
+  });
+</script>
+{% endblock %}
